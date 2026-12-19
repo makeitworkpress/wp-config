@@ -58,7 +58,7 @@ The parameter $type refers to the first level key of your original configuration
 The configurations are merged as follows:
 * Values with string keys that are arrays on both sides are merged recursively.
 * Other values with string keys are overwritten by the values you are adding.
-* Values with numeric keys (lists) are appended: the existing items come first, followed by the items you are adding. Hence, an existing list item can not be replaced by its index.
+* Values with numeric keys (lists) are appended: the existing items come first, followed by the items you are adding. Items that are already in the list (exactly the same value) are not added again, so adding the same list twice does not duplicate it. An existing list item can not be replaced by its index; use ``delete()`` to remove it first.
 * If the type does not exist yet, or its current value is not an array, it is set to the configurations you are adding.
 * If $type is empty, nothing is changed and a notice is given through `_doing_it_wrong` (only visible when `WP_DEBUG` is enabled).
 
@@ -84,8 +84,14 @@ $merged = $configurations->multi_parse_args( ['context' => 'admin'], ['context' 
 // ['context' => 'admin', 'fields' => []]
 ```
 
-**delete( string $type, array $configurations ): void**
-This method is not developed yet and currently does not do anything.
+**delete( string $type, array $configurations = [] ): void**
+Deletes configurations. Without ``$configurations``, the complete type is removed. Otherwise, the given keys are removed from the type: nested arrays are handled recursively, and values with numeric keys are removed from lists by their (exact) value, after which the list is reindexed. An empty ``$type`` triggers ``_doing_it_wrong``.
+
+```php
+$config->delete( 'register', ['post_types' => ['book' => true]] );      // Removes only the book post type
+$config->delete( 'register', ['image_sizes' => [['name' => 'square', 'width' => 500, 'height' => 500, 'crop' => true]]] ); // Removes this image size
+$config->delete( 'register' );                                         // Removes all register configurations
+```
 
 ### Example
 The following example loads configurations directly from an array.
